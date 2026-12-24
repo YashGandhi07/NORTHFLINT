@@ -439,8 +439,8 @@ database test is skipped there (`AETHER_REQUIRE_DATABASE=1`).
 expiry, rate-limit locking, loopback-only access, replay checks, credential
 storage rules, the agent's network restrictions and more: see
 `tools/security_mutants.json`) and checks that the tests meant to guard it
-fail. It runs weekly in `.github/workflows/assurance.yml`, not on every pull
-request.
+fail. It is slow, so `.github/workflows/assurance.yml` runs it only on pull
+requests that touch the engine or the mutation tool.
 
 ```bash
 cd backend
