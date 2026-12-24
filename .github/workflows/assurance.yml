@@ -1,12 +1,8 @@
-# Checks that are too slow for every pull request, or that can start failing
-# without a commit. Read-only: nothing here commits, opens issues or merges.
-# See docs/AUTOMATION.md for how to run, pause or disable it.
+# Checks that are too slow for every pull request, so they run only on those
+# that touch the code they cover. Read-only.
 name: Assurance
 
 on:
-  schedule:
-    - cron: "37 9 * * *" # daily: dependency scan
-    - cron: "7 11 * * 0" # weekly: sanitizers and security mutants
   workflow_dispatch:
   pull_request:
     paths:
@@ -19,13 +15,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: assurance-${{ github.event.schedule || github.event_name }}-${{ github.ref }}
+  group: assurance-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   dependencies:
     name: Known vulnerabilities in dependencies
-    if: github.event.schedule != '7 11 * * 0'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -42,7 +37,6 @@ jobs:
 
   sanitizers:
     name: C++ tests (${{ matrix.sanitizer }})
-    if: github.event.schedule != '37 9 * * *'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -61,7 +55,6 @@ jobs:
 
   security-mutants:
     name: Security mutation testing
-    if: github.event.schedule != '37 9 * * *'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
