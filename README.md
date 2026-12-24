@@ -135,9 +135,9 @@ Implemented:
       and browser tests; C++ build and tests and the full Python suite on macOS
       and Linux, including the database tests against a throwaway PostgreSQL 18
       cluster; the agent's Windows tests on a Windows runner.
-- [x] **Scheduled checks** (`.github/workflows/assurance.yml`): a daily
-      dependency vulnerability scan, and weekly C++ sanitizer and security
-      mutation runs. See [`docs/AUTOMATION.md`](docs/AUTOMATION.md).
+- [x] **Deep checks** (`.github/workflows/assurance.yml`): C++ sanitizers,
+      security mutation tests and a dependency vulnerability scan, run on pull
+      requests that touch the code they cover.
 
 Pending:
 
