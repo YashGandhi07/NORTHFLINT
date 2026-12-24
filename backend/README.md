@@ -433,13 +433,14 @@ schema). It needs that database to exist with the same grants as
 both databases, grants) in a new, throwaway cluster; CI uses it so that no
 database test is skipped there (`AETHER_REQUIRE_DATABASE=1`).
 
-### Security mutation testing (optional, developer-only)
+### Security mutation testing
 
 `tools/mutation.py` breaks one security protection at a time (CSRF, session
 expiry, rate-limit locking, loopback-only access, replay checks, credential
 storage rules, the agent's network restrictions and more: see
 `tools/security_mutants.json`) and checks that the tests meant to guard it
-fail. It is not part of CI.
+fail. It runs weekly in `.github/workflows/assurance.yml`, not on every pull
+request.
 
 ```bash
 cd backend
