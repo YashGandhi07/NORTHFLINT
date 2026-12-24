@@ -170,24 +170,3 @@ jobs:
         # -rs lists every skip. The validation tool's tests check DPAPI and the
         # lock for real here; GPU checks see no driver (no GPU on the runner).
         run: python -m pytest -rs backend/tests/test_agent_windows.py backend/tests/test_windows_validation.py
-
-  merge-dependency-updates:
-    name: Merge tested minor and patch updates
-    # Only Dependabot's grouped minor/patch branch; major versions wait for me.
-    if: >-
-      github.event_name == 'pull_request' &&
-      github.event.pull_request.user.login == 'dependabot[bot]' &&
-      github.actor == 'dependabot[bot]' &&
-      contains(github.head_ref, '/minor-and-patch-')
-    needs: [frontend, backend, backend-linux, windows-agent]
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: write
-      pull-requests: write
-    steps:
-      - run: gh pr merge "$PR_URL" --squash --match-head-commit "$HEAD_SHA"
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR_URL: ${{ github.event.pull_request.html_url }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
