@@ -1,0 +1,90 @@
+# Checks that are too slow for every pull request, or that can start failing
+# without a commit. Read-only: nothing here commits, opens issues or merges.
+# See docs/AUTOMATION.md for how to run, pause or disable it.
+name: Assurance
+
+on:
+  schedule:
+    - cron: "37 9 * * *" # daily: dependency scan
+    - cron: "7 11 * * 0" # weekly: sanitizers and security mutants
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/assurance.yml
+      - cpp/**
+      - backend/tools/mutation.py
+      - backend/tools/security_mutants.json
+
+permissions:
+  contents: read
+
+concurrency:
+  group: assurance-${{ github.event.schedule || github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dependencies:
+    name: Known vulnerabilities in dependencies
+    if: github.event.schedule != '7 11 * * 0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - name: Python (pinned requirements)
+        run: pipx run --python python3.14 pip-audit==2.10.1 -r backend/requirements-dev.txt
+      - name: npm (lockfile only, nothing installed)
+        if: always()
+        working-directory: frontend
+        run: npm audit --package-lock-only --audit-level=high
+
+  sanitizers:
+    name: C++ tests (${{ matrix.sanitizer }})
+    if: github.event.schedule != '37 9 * * *'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # ThreadSanitizer cannot be combined with AddressSanitizer.
+        sanitizer: ["address,undefined", "thread"]
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build
+        run: |
+          cmake -S cpp -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DCMAKE_CXX_FLAGS="-fsanitize=${{ matrix.sanitizer }} -fno-sanitize-recover=all -fno-omit-frame-pointer"
+          cmake --build build --parallel
+      - run: ctest --test-dir build --output-on-failure
+
+  security-mutants:
+    name: Security mutation testing
+    if: github.event.schedule != '37 9 * * *'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: backend/requirements-dev.txt
+      - run: python -m pip install -r backend/requirements-dev.txt
+      # The same throwaway localhost-only cluster as ci.yml; CI-only passwords.
+      - name: Start a temporary PostgreSQL 18
+        env:
+          CI_PG_ADMIN_PASSWORD: ci-only-admin
+          AETHER_DB_PASSWORD: ci-only-app
+        run: |
+          echo "create_main_cluster = false" | sudo tee -a /etc/postgresql-common/createcluster.conf
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y --no-install-recommends postgresql-18
+          .github/scripts/start-test-postgres.sh /usr/lib/postgresql/18/bin "$RUNNER_TEMP/pgdata" 55432
+      - name: Break each protection and require its tests to fail
+        working-directory: backend
+        env:
+          AETHER_DB_PORT: "55432"
+          AETHER_DB_PASSWORD: ci-only-app
+        run: python -m tools.mutation
