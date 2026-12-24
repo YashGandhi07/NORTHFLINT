@@ -2,10 +2,10 @@
 # Direct dependencies: pytest, httpx2 (the HTTP client Starlette's TestClient
 # now expects; plain httpx triggers a StarletteDeprecationWarning).
 -r requirements.txt
-httpcore2==2.16.0
-httpx2==2.16.0
+httpcore2==2.18.1
+httpx2==2.18.1
 iniconfig==2.3.1
-packaging==26.3
+packaging==26.4
 pluggy==1.7.0
 Pygments==2.21.0
 pytest==9.2.0
