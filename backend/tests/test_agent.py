@@ -369,6 +369,9 @@ def local_server() -> Iterator[Any]:
 def test_transport_sends_the_credential_only_in_the_header(local_server: Any, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("HTTP_PROXY", "http://127.0.0.1:9")    # must be ignored
     monkeypatch.setenv("http_proxy", "http://127.0.0.1:9")
+    # A NO_PROXY that covers loopback would hide a transport that uses the proxy.
+    monkeypatch.delenv("NO_PROXY", raising=False)
+    monkeypatch.delenv("no_proxy", raising=False)
     transport = Transport(f"http://127.0.0.1:{local_server.server_address[1]}", 5)
     reply = transport.post("/devices/self/heartbeat", {"seq": 1}, CREDENTIAL)
     assert reply.status == 200 and reply.body == {"status": "online"}
