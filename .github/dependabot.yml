@@ -3,7 +3,14 @@ updates:
   - package-ecosystem: npm
     directory: /frontend
     schedule:
-      interval: monthly
+      interval: cron
+      cronjob: "41 11 * * *"
+    # Wait a week so a broken or hijacked release has time to be pulled.
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: chore
+      include: scope
     open-pull-requests-limit: 3
     groups:
       minor-and-patch:
@@ -11,7 +18,14 @@ updates:
   - package-ecosystem: pip
     directory: /backend
     schedule:
-      interval: monthly
+      interval: cron
+      cronjob: "53 23 * * *"
+    # Wait a week so a broken or hijacked release has time to be pulled.
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: chore
+      include: scope
     open-pull-requests-limit: 3
     groups:
       minor-and-patch:
@@ -20,3 +34,5 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    commit-message:
+      prefix: ci
